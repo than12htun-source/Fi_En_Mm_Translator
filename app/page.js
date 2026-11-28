@@ -6,8 +6,13 @@ const LANG_NAME = { fi: "finnish", en: "english", my: "myanmar" };
 
 export default function Home() {
   const [fi, setFi] = useState("");
+  const [reverseEn, setReverseEn] = useState("");
+  const [reverseFi, setReverseFi] = useState("");
+  const [reverseBusy, setReverseBusy] = useState(false);
   const [en, setEn] = useState("");
   const [my, setMy] = useState("");
+  const [grammarEn, setGrammarEn] = useState("");
+  const [grammarMy, setGrammarMy] = useState("");
   const [rate, setRate] = useState(0.9);
   const [status, setStatus] = useState("");
   const [isError, setIsError] = useState(false);
@@ -19,6 +24,7 @@ export default function Home() {
   const [dict, setDict] = useState(null);
   const [dictBusy, setDictBusy] = useState(false);
   const [dictErr, setDictErr] = useState("");
+  const [dictView, setDictView] = useState("all");
 
   const texts = { fi, en, my };
 
@@ -78,6 +84,8 @@ export default function Home() {
     setBusy(true);
     setEn("");
     setMy("");
+    setGrammarEn("");
+    setGrammarMy("");
     say("Translating…");
     try {
       const r = await fetch("/api/translate", {
@@ -89,11 +97,35 @@ export default function Home() {
       if (!r.ok) throw new Error(j.error || "Translation failed");
       setEn(j.en);
       setMy(j.my);
+      setGrammarEn(j.grammarEn || "");
+      setGrammarMy(j.grammarMy || "");
       say("Done ✓");
     } catch (e) {
       say("Error: " + e.message, true);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function translateReverse() {
+    if (!reverseEn.trim()) return;
+    setReverseBusy(true);
+    setReverseFi("");
+    say("Translating to Finnish…");
+    try {
+      const r = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: reverseEn, direction: "en-fi" }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Translation failed");
+      setReverseFi(j.fi);
+      say("Done ✓");
+    } catch (e) {
+      say("Error: " + e.message, true);
+    } finally {
+      setReverseBusy(false);
     }
   }
 
@@ -200,6 +232,8 @@ export default function Home() {
               setFi("");
               setEn("");
               setMy("");
+              setGrammarEn("");
+              setGrammarMy("");
               say("");
             }}
           >
@@ -265,6 +299,22 @@ export default function Home() {
                 🔊
               </button>
             </div>
+            <div className="dict-options" aria-label="Dictionary sections">
+              {[['all', 'All'], ['translation', 'Translations'], ['forms', 'Word forms'], ['definitions', 'Definitions']].map(([value, label]) => (
+                <button key={value} className={'small' + (dictView === value ? ' selected' : '')} onClick={() => setDictView(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {(dictView === "all" || dictView === "forms") && (
+              <div className="dict-sec">
+                <div className="dict-label">Word form clues</div>
+                {dict.formClues?.map((form, i) => (
+                  <div className="form-clue" key={i}><strong>{form.ending}</strong> — {form.explanation}</div>
+                ))}
+              </div>
+            )}
+            {(dictView === "all" || dictView === "translation") && <>
             <div>
               <span className="tag">EN</span> {dict.en || "—"}
               <button className="small linkish" onClick={() => dict.en && playWord(dict.en, "en")}>
@@ -295,8 +345,9 @@ export default function Home() {
                 ))}
               </div>
             )}
+            </>}
 
-            {dict.meanings.length > 0 && (
+            {(dictView === "all" || dictView === "definitions") && dict.meanings.length > 0 && (
               <div className="dict-sec">
                 <div className="dict-label">ရှင်းလင်းချက် (Wiktionary)</div>
                 {dict.meanings.map((m, i) => (
@@ -320,6 +371,22 @@ export default function Home() {
       </div>
 
       <div className="card">
+        <h2>English → Finnish</h2>
+        <textarea
+          value={reverseEn}
+          onChange={(e) => setReverseEn(e.target.value)}
+          placeholder="Write in English…"
+        />
+        <div className="row">
+          <button className="primary" onClick={translateReverse} disabled={reverseBusy || !reverseEn.trim()}>
+            {reverseBusy ? "Translating…" : "Translate to Finnish"}
+          </button>
+          <button onClick={() => { setReverseEn(""); setReverseFi(""); say(""); }}>Clear</button>
+        </div>
+        <div className="out" aria-live="polite">{reverseFi}</div>
+      </div>
+
+      <div className="card">
         <h2>
           English <Buttons lang="en" />
         </h2>
@@ -332,6 +399,20 @@ export default function Home() {
         </h2>
         <div className="out">{my}</div>
       </div>
+
+      {(grammarEn || grammarMy) && (
+        <div className="card">
+          <h2>Grammar explanation</h2>
+          <div className="grammar-block">
+            <span className="tag">EN</span>
+            <div className="out">{grammarEn}</div>
+          </div>
+          <div className="grammar-block">
+            <span className="tag">MM</span>
+            <div className="out">{grammarMy}</div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -57,6 +57,35 @@ async function wiktionary(word) {
   }
 }
 
+function analyzeWordForm(word) {
+  const forms = [
+    [/^(mihin)$/i, "mihin", "illative question word: to where?"],
+    [/^(miss\u00e4)$/i, "miss\u00e4", "inessive question word: where?"],
+    [/^(mist\u00e4)$/i, "mist\u00e4", "elative question word: from where?"],
+    [/(?:ihin|isiin)$/i, "-ihin / -isiin", "plural illative: to or into"],
+    [/(?:issa|iss\u00e4)$/i, "-issa / -iss\u00e4", "plural inessive: in"],
+    [/(?:ista|ist\u00e4)$/i, "-ista / -ist\u00e4", "plural elative: from inside"],
+    [/(?:illa|ill\u00e4)$/i, "-illa / -ill\u00e4", "plural adessive: on or at"],
+    [/(?:ilta|ilt\u00e4)$/i, "-ilta / -ilt\u00e4", "plural ablative: from a surface or place"],
+    [/(?:ille)$/i, "-ille", "plural allative: to or onto"],
+    [/(?:ssa|ss\u00e4)$/i, "-ssa / -ss\u00e4", "inessive: in or inside"],
+    [/(?:sta|st\u00e4)$/i, "-sta / -st\u00e4", "elative: from inside"],
+    [/(?:lla|ll\u00e4)$/i, "-lla / -ll\u00e4", "adessive: on, at, or by"],
+    [/(?:lta|lt\u00e4)$/i, "-lta / -lt\u00e4", "ablative: from a surface or place"],
+    [/(?:lle)$/i, "-lle", "allative: to or onto"],
+    [/(?:ksi)$/i, "-ksi", "translative: into or as"],
+    [/(?:na|n\u00e4)$/i, "-na / -n\u00e4", "essive: as or in the role of"],
+    [/(?:seen|h(?:on|\u00f6n|\u00e4n|en|in|yn|un))$/i, "-seen / -hVn", "singular illative: to or into"],
+    [/(?:an|\u00e4n|en|een|in|iin|on|oon|un|uun|yn|yyn)$/i, "vowel + -n", "possible singular illative: to or into"],
+    [/(?:n)$/i, "-n", "genitive or accusative: often possession or a total object"],
+    [/(?:ta|t\u00e4)$/i, "-ta / -t\u00e4", "possible partitive: often partial or ongoing"],
+  ];
+  const match = forms.find(([pattern]) => pattern.test(word));
+  return match
+    ? [{ ending: match[1], explanation: match[2] }]
+    : [{ ending: "No common case ending detected", explanation: "This may be a nominative or dictionary form; confirm with the sentence context." }];
+}
+
 export async function GET(req) {
   try {
     const word = (new URL(req.url).searchParams.get("word") || "").trim();
@@ -95,6 +124,7 @@ export async function GET(req) {
 
     return Response.json({
       word,
+      formClues: analyzeWordForm(word),
       en,
       my: myMain,
       alternatives: alt.map((a) => ({
