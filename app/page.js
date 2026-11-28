@@ -3,6 +3,18 @@
 import { useRef, useState } from "react";
 
 const LANG_NAME = { fi: "finnish", en: "english", my: "myanmar" };
+const TAMA_FORMS = [
+  { label: "N", form: "tämä" },
+  { label: "P", form: "tätä" },
+  { label: "V", form: "tä-", current: true },
+  { label: "G", form: "tämän", section: true },
+  { label: "S-MIHIN", form: "tähän", section: true },
+  { label: "S-MISSÄ", form: "tässä" },
+  { label: "S-MISTÄ", form: "tästä" },
+  { label: "L-MIHIN", form: "tälle", section: true },
+  { label: "L-MISSÄ", form: "tällä" },
+  { label: "L-MISTÄ", form: "tältä" },
+];
 
 export default function Home() {
   const [fi, setFi] = useState("");
@@ -403,13 +415,13 @@ export default function Home() {
       {(grammarEn || grammarMy) && (
         <div className="card">
           <h2>Grammar explanation</h2>
-          <div className="grammar-block">
-            <span className="tag">EN</span>
-            <div className="out">{grammarEn}</div>
-          </div>
-          <div className="grammar-block">
-            <span className="tag">MM</span>
-            <div className="out">{grammarMy}</div>
+          <div className="grammar-table" role="table" aria-label="Finnish forms of tämä">
+            {TAMA_FORMS.map(({ label, form, current, section }) => (
+              <div className={`grammar-row${section ? " section-start" : ""}`} role="row" key={label}>
+                <span className="grammar-label" role="cell">{label}</span>
+                <span className={`grammar-form${current ? " current" : ""}`} role="cell">{form}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}
